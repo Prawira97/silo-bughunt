@@ -71,6 +71,11 @@ jobs:
           find /tmp/echidna-extract -name echidna -type f -exec install -m 755 {} /usr/local/bin/echidna \;
           echidna --version
 
+      - name: Install Foundry v1.4.4 (crytic-compile reads forge config for remappings)
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.4.4
+
       - name: Run Echidna — ${{ matrix.suite }}
         run: |
           LIMIT="${{ github.event.inputs.test_limit || '50000' }}"
