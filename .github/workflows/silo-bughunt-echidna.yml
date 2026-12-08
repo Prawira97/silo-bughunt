@@ -61,12 +61,13 @@ jobs:
 
       - name: Install Echidna
         run: |
-          # Pin a known Echidna release; check https://github.com/crytic/echidna/releases to bump
-          ECHIDNA_VERSION=2.2.7
+          # Latest crytic/echidna release; asset name format is echidna-<ver>-x86_64-linux.tar.gz
+          ECHIDNA_VERSION=2.4.0
           wget -q -O /tmp/echidna.tar.gz \
-            https://github.com/crytic/echidna/releases/download/v${ECHIDNA_VERSION}/echidna-test-${ECHIDNA_VERSION}-Ubuntu-22.04.tar.gz
-          tar -xzf /tmp/echidna.tar.gz -C /usr/local/bin
-          chmod +x /usr/local/bin/echidna
+            "https://github.com/crytic/echidna/releases/download/v${ECHIDNA_VERSION}/echidna-${ECHIDNA_VERSION}-x86_64-linux.tar.gz"
+          mkdir -p /tmp/echidna-extract
+          tar -xzf /tmp/echidna.tar.gz -C /tmp/echidna-extract
+          find /tmp/echidna-extract -name echidna -type f -exec install -m 755 {} /usr/local/bin/echidna \;
           echidna --version
 
       - name: Run Echidna — ${{ matrix.suite }}
