@@ -1,0 +1,110 @@
+# Silo bug hunt — Echidna fuzzing on GitHub Actions
+# Run this from the Actions tab (Run workflow). Free on public repos.
+#
+# Reading the results:
+#  - A FAILED property means Echidna found a call sequence that breaks it; the log
+#    contains that sequence.
+#  - Convert the sequence into a Foundry test (see silo-core/test/echidna-*/CryticToFoundry*.t.sol
+#    for the repo's own patterns), validate impact + scope against the Immunefi scoped
+#    master sources, then turn it into a local-fork PoC.
+
+name: silo-bughunt-echidna
+
+on:
+  workflow_dispatch:
+    inputs:
+      test_limit:
+        description: "Echidna test-limit (number of transactions per suite)"
+        required: false
+        default: "50000"
+      seq_len:
+        description: "Echidna seq-len (transactions per sequence)"
+        required: false
+        default: "100"
+      time_budget:
+        description: "Echidna timeout per suite, seconds"
+        required: false
+        default: "1800"
+
+jobs:
+  echidna:
+    name: echidna ${{ matrix.suite }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - invariants
+          - defaulting-hookv2
+          - defaulting-hookv3
+          - dkink-irm
+          - leverage
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install solc 0.8.28 (used by crytic-compile/echidna)
+        run: |
+          pip3 install solc-select
+          solc-select install 0.8.28
+          solc-select use 0.8.28
+
+      - name: Install Echidna
+        run: |
+          # Pin a known Echidna release; check https://github.com/crytic/echidna/releases to bump
+          ECHIDNA_VERSION=2.2.7
+          wget -q -O /tmp/echidna.tar.gz \
+            https://github.com/crytic/echidna/releases/download/v${ECHIDNA_VERSION}/echidna-test-${ECHIDNA_VERSION}-Ubuntu-22.04.tar.gz
+          tar -xzf /tmp/echidna.tar.gz -C /usr/local/bin
+          chmod +x /usr/local/bin/echidna
+          echidna --version
+
+      - name: Run Echidna — ${{ matrix.suite }}
+        run: |
+          LIMIT="${{ inputs.test_limit }}"
+          SEQ="${{ inputs.seq_len }}"
+          TIME="${{ inputs.time_budget }}"
+
+          case "${{ matrix.suite }}" in
+            invariants)
+              TESTER="silo-core/test/invariants/Tester.t.sol"
+              CONTRACT="Tester"
+              CFG="silo-core/test/invariants/_config/echidna_config.yaml";;
+            defaulting-hookv2)
+              TESTER="silo-core/test/echidna-defaulting/siloHookV2/DefaultingTester.t.sol"
+              CONTRACT="DefaultingTester"
+              CFG="silo-core/test/echidna-defaulting/siloHookV2/_config/echidna_config.yaml";;
+            defaulting-hookv3)
+              TESTER="silo-core/test/echidna-defaulting/siloHookV3/HookV3Tester.t.sol"
+              CONTRACT="HookV3Tester"
+              CFG="silo-core/test/echidna-defaulting/siloHookV3/_config/echidna_config.yaml";;
+            dkink-irm)
+              TESTER="silo-core/test/echidna-dkink-irm/DynamicKinkModelTester.t.sol"
+              CONTRACT="DynamicKinkModelTester"
+              CFG="silo-core/test/echidna-dkink-irm/_config/echidna_config.yaml";;
+            leverage)
+              TESTER="silo-core/test/echidna-leverage/LeverageTester.t.sol"
+              CONTRACT="LeverageTester"
+              CFG="silo-core/test/echidna-leverage/_config/echidna_config.yaml";;
+          esac
+
+          mkdir -p "/tmp/corpus/${{ matrix.suite }}"
+
+          set +e
+          echidna "$TESTER" --contract "$CONTRACT" --config "$CFG" \
+            --test-limit "$LIMIT" --seq-len "$SEQ" --timeout "$TIME" \
+            --corpus-dir "/tmp/corpus/${{ matrix.suite }}" --format text
+          STATUS=$?
+          set -e
+
+          echo "echidna (${{ matrix.suite }}) exit code: $STATUS" >> "$GITHUB_STEP_SUMMARY"
+          # exit 1 means a property FAILED, i.e. a candidate finding
+          exit $STATUS
+
+      - name: Upload corpus
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: echidna-${{ matrix.suite }}
+          path: /tmp/corpus/${{ matrix.suite }}
