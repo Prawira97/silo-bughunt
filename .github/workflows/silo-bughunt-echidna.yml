@@ -11,6 +11,15 @@
 name: silo-bughunt-echidna
 
 on:
+  # runs automatically on every push to develop — no manual trigger needed
+  push:
+    branches: [develop]
+    paths-ignore:
+      - "**.md"
+      - "silo-core/deploy/**"
+  # and once a day, so the hunt keeps running without any activity
+  schedule:
+    - cron: "0 2 * * *"
   workflow_dispatch:
     inputs:
       test_limit:
@@ -62,9 +71,9 @@ jobs:
 
       - name: Run Echidna — ${{ matrix.suite }}
         run: |
-          LIMIT="${{ inputs.test_limit }}"
-          SEQ="${{ inputs.seq_len }}"
-          TIME="${{ inputs.time_budget }}"
+          LIMIT="${{ github.event.inputs.test_limit || '50000' }}"
+          SEQ="${{ github.event.inputs.seq_len || '100' }}"
+          TIME="${{ github.event.inputs.time_budget || '1800' }}"
 
           case "${{ matrix.suite }}" in
             invariants)
