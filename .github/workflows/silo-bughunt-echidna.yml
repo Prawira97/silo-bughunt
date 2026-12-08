@@ -55,9 +55,10 @@ jobs:
 
       - name: Install solc 0.8.28 (used by crytic-compile/echidna)
         run: |
-          pip3 install solc-select
+          pip3 install solc-select crytic-compile
           solc-select install 0.8.28
           solc-select use 0.8.28
+          crytic-compile --version 2>/dev/null || python3 -c "import crytic_compile; print('crytic-compile', crytic_compile.__version__)"
 
       - name: Install Echidna
         run: |
