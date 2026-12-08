@@ -105,7 +105,8 @@ jobs:
           set +e
           echidna "$TESTER" --contract "$CONTRACT" --config "$CFG" \
             --test-limit "$LIMIT" --seq-len "$SEQ" --timeout "$TIME" \
-            --corpus-dir "/tmp/corpus/${{ matrix.suite }}" --format text
+            --corpus-dir "/tmp/corpus/${{ matrix.suite }}" \
+            --compile-force-framework solc --format text
           STATUS=$?
           set -e
 
