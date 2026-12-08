@@ -39,7 +39,7 @@ corpusDir: "test/echidna-dkink-irm/_corpus/echidna/default/_data/corpus"
 #mutConsts: [100, 1, 1]
 
 #remappings
-cryticArgs: [ "--solc-solcs-select", "0.8.28", "--solc-remaps", "@crytic/properties/=../../../gitmodules/crytic/properties/ forge-std/=../../../gitmodules/forge-std/src/ ds-test/=../../../gitmodules/forge-std/lib/ds-test/src/ silo-foundry-utils/=../../../gitmodules/silo-foundry-utils/contracts/ silo-core/=../../ openzeppelin5/=../../../gitmodules/openzeppelin-contracts-5/contracts/", "--compile-libraries=(DynamicKinkModelLib,0xf01)" ]
+cryticArgs: [ "--compile-force-framework", "solc", "--solc-solcs-select", "0.8.28", "--solc-remaps", "@crytic/properties/=../../../gitmodules/crytic/properties/ forge-std/=../../../gitmodules/forge-std/src/ ds-test/=../../../gitmodules/forge-std/lib/ds-test/src/ silo-foundry-utils/=../../../gitmodules/silo-foundry-utils/contracts/ silo-core/=../../ openzeppelin5/=../../../gitmodules/openzeppelin-contracts-5/contracts/", "--compile-libraries=(DynamicKinkModelLib,0xf01)" ]
 
 # maximum value to send to payable functions
 maxValue: 1e+23 # 100000 eth
