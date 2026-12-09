@@ -23,17 +23,17 @@ on:
   workflow_dispatch:
     inputs:
       test_limit:
-        description: "Echidna test-limit (number of transactions per suite)"
+        description: "Echidna test-limit (number of transactions per suite). Booster default 2000; raise to 50000 for a full hunt."
         required: false
-        default: "50000"
+        default: "2000"
       seq_len:
         description: "Echidna seq-len (transactions per sequence)"
         required: false
         default: "100"
       time_budget:
-        description: "Echidna timeout per suite, seconds"
+        description: "Echidna timeout per suite, seconds. Booster default 90; raise to 1800 for a full hunt."
         required: false
-        default: "1800"
+        default: "90"
 
 jobs:
   echidna:
@@ -79,9 +79,18 @@ jobs:
 
       - name: Run Echidna — ${{ matrix.suite }}
         run: |
-          LIMIT="${{ github.event.inputs.test_limit || '50000' }}"
-          SEQ="${{ github.event.inputs.seq_len || '100' }}"
-          TIME="${{ github.event.inputs.time_budget || '1800' }}"
+          # Booster mode: push/manual runs are smoke tests (2000 calls, 90s fuzz cap)
+          # so feedback lands in minutes. The daily scheduled run keeps the full
+          # hunt (50000 calls, 1800s) — never trade daily coverage for speed.
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            DEF_LIMIT=50000; DEF_TIME=1800
+          else
+            DEF_LIMIT=2000; DEF_TIME=90
+          fi
+          LIMIT="${{ github.event.inputs.test_limit }}"; LIMIT="${LIMIT:-$DEF_LIMIT}"
+          SEQ="${{ github.event.inputs.seq_len }}"; SEQ="${SEQ:-100}"
+          TIME="${{ github.event.inputs.time_budget }}"; TIME="${TIME:-$DEF_TIME}"
+          echo "Mode booster=${DEF_LIMIT} calls/${DEF_TIME}s -> LIMIT=$LIMIT TIME=$TIME SEQ=$SEQ" >> "$GITHUB_STEP_SUMMARY"
 
           case "${{ matrix.suite }}" in
             invariants)
