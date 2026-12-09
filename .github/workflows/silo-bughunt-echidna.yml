@@ -48,6 +48,7 @@ jobs:
           - defaulting-hookv3
           - dkink-irm
           - leverage
+          - x-silo
     steps:
       - uses: actions/checkout@v4
         with:
@@ -103,6 +104,10 @@ jobs:
               TESTER="silo-core/test/echidna-leverage/LeverageTester.t.sol"
               CONTRACT="LeverageTester"
               CFG="silo-core/test/echidna-leverage/_config/echidna_config.yaml";;
+            x-silo)
+              TESTER="x-silo/test/echidna/XSiloTester.t.sol"
+              CONTRACT="XSiloTester"
+              CFG="x-silo/test/echidna/_config/echidna_config.yaml";;
           esac
 
           mkdir -p "/tmp/corpus/${{ matrix.suite }}"

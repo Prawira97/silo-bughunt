@@ -24,6 +24,15 @@ propMaxGas: 1000000000
 #testMaxGas is a gas limit; does not cause failure, but terminates sequence
 testMaxGas: 1000000000
 
+# list of methods to filter
+# updateConfig is a governance (timelock) action in production: an attacker cannot
+# call it, and letting the fuzzer rewrite the IRM config mid-sequence breaks the
+# cross-config invariants (rcomp/rcur history) by construction. Filter it out so
+# the properties are fuzzed under the deployed config + user-level actions only.
+filterFunctions: [ "DynamicKinkModelTester.updateConfig(int256,int256,int256,int256,int256,int96,int96,int256,int256,int256,int256,int256)" ]
+# by default, blacklist methods in filterFunctions
+#filterBlacklist: false
+
 #stopOnFail makes echidna terminate as soon as any property fails and has been shrunk
 stopOnFail: true
 
