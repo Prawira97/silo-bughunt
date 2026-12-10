@@ -17,9 +17,12 @@ on:
     paths-ignore:
       - "**.md"
       - "silo-core/deploy/**"
-  # and once a day, so the hunt keeps running without any activity
+  # and four times a day, so the hunt keeps running without any activity
   schedule:
     - cron: "0 2 * * *"
+    - cron: "0 8 * * *"
+    - cron: "0 14 * * *"
+    - cron: "0 20 * * *"
   workflow_dispatch:
     inputs:
       test_limit:
@@ -90,10 +93,10 @@ jobs:
       - name: Run Echidna — ${{ matrix.suite }}
         run: |
           # Booster mode: push/manual runs are smoke tests (2000 calls, 90s fuzz cap)
-          # so feedback lands in minutes. The daily scheduled run keeps the full
-          # hunt (50000 calls, 1800s) — never trade daily coverage for speed.
+          # so feedback lands in minutes. The scheduled runs keep the full hunt
+          # (50000 calls, 3000s) — never trade scheduled coverage for speed.
           if [ "${{ github.event_name }}" = "schedule" ]; then
-            DEF_LIMIT=50000; DEF_TIME=1800
+            DEF_LIMIT=50000; DEF_TIME=3000
           else
             DEF_LIMIT=2000; DEF_TIME=90
           fi
@@ -214,7 +217,7 @@ jobs:
           # the budget is enforced with the shell's timeout. Exit 124 means the
           # budget ran out with no violation, which is not a failure.
           if [ "${{ github.event_name }}" = "schedule" ]; then
-            DEF_TIME=1800
+            DEF_TIME=3000
           else
             DEF_TIME=180
           fi
