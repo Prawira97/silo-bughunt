@@ -56,6 +56,6 @@ maxValue: 1e+23 # 100000 eth
 #format: "text"
 
 # concurrent workers
-workers: 1
+workers: 10
 
 testMode: assertion

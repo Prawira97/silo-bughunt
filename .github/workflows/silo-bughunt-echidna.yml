@@ -77,6 +77,16 @@ jobs:
         with:
           version: v1.4.4
 
+      - name: Restore corpus cache — ${{ matrix.suite }}
+        uses: actions/cache/restore@v4
+        with:
+          # The corpus is what carries coverage from run to run: without it every
+          # run restarts from zero and the nightly budget is never cumulative.
+          path: /tmp/corpus/${{ matrix.suite }}
+          key: echidna-${{ matrix.suite }}-${{ github.run_id }}
+          restore-keys: |
+            echidna-${{ matrix.suite }}-
+
       - name: Run Echidna — ${{ matrix.suite }}
         run: |
           # Booster mode: push/manual runs are smoke tests (2000 calls, 90s fuzz cap)
@@ -88,9 +98,10 @@ jobs:
             DEF_LIMIT=2000; DEF_TIME=90
           fi
           LIMIT="${{ github.event.inputs.test_limit }}"; LIMIT="${LIMIT:-$DEF_LIMIT}"
-          SEQ="${{ github.event.inputs.seq_len }}"; SEQ="${SEQ:-100}"
+          # seq-len is left to the suite's own config unless explicitly overridden
+          SEQ="${{ github.event.inputs.seq_len }}"
           TIME="${{ github.event.inputs.time_budget }}"; TIME="${TIME:-$DEF_TIME}"
-          echo "Mode booster=${DEF_LIMIT} calls/${DEF_TIME}s -> LIMIT=$LIMIT TIME=$TIME SEQ=$SEQ" >> "$GITHUB_STEP_SUMMARY"
+          echo "Mode booster=${DEF_LIMIT} calls/${DEF_TIME}s -> LIMIT=$LIMIT TIME=$TIME SEQ=${SEQ:-<config>}" >> "$GITHUB_STEP_SUMMARY"
 
           case "${{ matrix.suite }}" in
             invariants)
@@ -121,9 +132,12 @@ jobs:
 
           mkdir -p "/tmp/corpus/${{ matrix.suite }}"
 
+          SEQ_ARGS=()
+          if [ -n "$SEQ" ]; then SEQ_ARGS=(--seq-len "$SEQ"); fi
+
           set +e
           echidna "$TESTER" --contract "$CONTRACT" --config "$CFG" \
-            --test-limit "$LIMIT" --seq-len "$SEQ" --timeout "$TIME" \
+            --test-limit "$LIMIT" --timeout "$TIME" "${SEQ_ARGS[@]}" \
             --corpus-dir "/tmp/corpus/${{ matrix.suite }}" --format text
           STATUS=$?
           set -e
@@ -138,3 +152,12 @@ jobs:
         with:
           name: echidna-${{ matrix.suite }}
           path: /tmp/corpus/${{ matrix.suite }}
+
+      - name: Save corpus cache — ${{ matrix.suite }}
+        # run even when a property failed: the shrinking sequence of a violation
+        # is worth keeping, and the rest of the corpus is still good coverage
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/corpus/${{ matrix.suite }}
+          key: echidna-${{ matrix.suite }}-${{ github.run_id }}
