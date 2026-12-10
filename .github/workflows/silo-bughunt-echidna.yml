@@ -163,10 +163,12 @@ jobs:
           key: echidna-${{ matrix.suite }}-${{ github.run_id }}
 
 
-  # Second, independent fuzzing engine over the same harness. Medusa explores
-  # differently from Echidna, so the same properties get a different search.
+  # Second, independent fuzzing engine over one of the same harnesses. Medusa
+  # explores differently from Echidna, so the dkink-irm properties get a second
+  # search. It targets the dkink suite because that suite links only a single
+  # library, which is all Medusa's compiler integration can handle here.
   medusa:
-    name: medusa invariants
+    name: medusa dkink-irm
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -197,10 +199,10 @@ jobs:
       - name: Restore corpus cache — medusa
         uses: actions/cache/restore@v4
         with:
-          path: silo-core/test/invariants/_corpus/medusa
-          key: medusa-invariants-${{ github.run_id }}
+          path: silo-core/test/echidna-dkink-irm/_corpus/medusa
+          key: medusa-dkink-irm-${{ github.run_id }}
           restore-keys: |
-            medusa-invariants-
+            medusa-dkink-irm-
 
       - name: Run Medusa
         # informational for now: crytic-compile fails to link Views under
@@ -235,12 +237,12 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: medusa-invariants
-          path: silo-core/test/invariants/_corpus/medusa
+          name: medusa-dkink-irm
+          path: silo-core/test/echidna-dkink-irm/_corpus/medusa
 
       - name: Save corpus cache — medusa
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: silo-core/test/invariants/_corpus/medusa
-          key: medusa-invariants-${{ github.run_id }}
+          path: silo-core/test/echidna-dkink-irm/_corpus/medusa
+          key: medusa-dkink-irm-${{ github.run_id }}

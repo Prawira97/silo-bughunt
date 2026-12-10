@@ -5,13 +5,13 @@
 		"timeout": 0,
 		"testLimit": 0,
 		"callSequenceLength": 300,
-		"corpusDirectory": "silo-core/test/invariants/_corpus/medusa",
+		"corpusDirectory": "silo-core/test/echidna-dkink-irm/_corpus/medusa",
 		"coverageEnabled": true,
 		"deploymentOrder": [
-			"Tester"
+			"DynamicKinkModelTester"
 		],
 		"targetContracts": [
-			"Tester"
+			"DynamicKinkModelTester"
 		],
 		"constructorArgs": {},
 		"deployerAddress": "0x30000",
@@ -71,7 +71,7 @@
 	"compilation": {
 		"platform": "crytic-compile",
 		"platformConfig": {
-			"target": "silo-core/test/invariants/Tester.t.sol",
+			"target": "silo-core/test/echidna-dkink-irm/DynamicKinkModelTester.t.sol",
 			"solcVersion": "",
 			"exportDirectory": "",
 			"args": [
@@ -80,8 +80,8 @@
 				"--solc-solcs-select",
 				"0.8.28",
 				"--solc-remaps",
-				"@crytic/properties/=gitmodules/crytic/properties/ forge-std/=gitmodules/forge-std/src/ ds-test/=gitmodules/forge-std/lib/ds-test/src/ openzeppelin/=gitmodules/openzeppelin-contracts/contracts/",
-				"--compile-libraries=(Actions,0xf01), (ShareCollateralTokenLib,0xf02),(ShareTokenLib,0xf03),(SiloLendingLib,0xf04),(Views,0xf05),(PartialLiquidationExecLib,0xf06),(SiloLensLib,0xf07)"
+				"@crytic/properties/=../../../gitmodules/crytic/properties/ forge-std/=../../../gitmodules/forge-std/src/ ds-test/=../../../gitmodules/forge-std/lib/ds-test/src/ silo-foundry-utils/=../../../gitmodules/silo-foundry-utils/contracts/ silo-core/=../../ openzeppelin5/=../../../gitmodules/openzeppelin-contracts-5/contracts/",
+				"--compile-libraries=(DynamicKinkModelLib,0xf01)"
 			]
 		}
 	},
