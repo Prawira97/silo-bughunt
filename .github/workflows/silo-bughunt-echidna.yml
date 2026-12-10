@@ -203,6 +203,10 @@ jobs:
             medusa-invariants-
 
       - name: Run Medusa
+        # informational for now: crytic-compile fails to link Views under
+        # Medusa's export ("unable to parse ABI for contract 'Views'"), so this
+        # engine is not yet a gate. Track it, do not let it hide Echidna results.
+        continue-on-error: true
         run: |
           # Medusa's config leaves timeout/testLimit at 0 (run until stopped), so
           # the budget is enforced with the shell's timeout. Exit 124 means the
