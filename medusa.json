@@ -1,0 +1,92 @@
+{
+	"fuzzing": {
+		"workers": 10,
+		"workerResetLimit": 50,
+		"timeout": 0,
+		"testLimit": 0,
+		"callSequenceLength": 300,
+		"corpusDirectory": "silo-core/test/invariants/_corpus/medusa",
+		"coverageEnabled": true,
+		"deploymentOrder": [
+			"Tester"
+		],
+		"targetContracts": [
+			"Tester"
+		],
+		"constructorArgs": {},
+		"deployerAddress": "0x30000",
+		"senderAddresses": [
+			"0x10000",
+			"0x20000",
+			"0x30000"
+		],
+		"blockNumberDelayMax": 60480,
+		"blockTimestampDelayMax": 604800,
+		"blockGasLimit": 12500000000,
+		"transactionGasLimit": 1250000000,
+		"testing": {
+			"stopOnFailedTest": true,
+			"stopOnFailedContractMatching": false,
+			"stopOnNoTests": true,
+			"testAllContracts": false,
+			"traceAll": false,
+			"assertionTesting": {
+				"enabled": true,
+				"testViewMethods": true,
+				"assertionModes": {
+					"failOnCompilerInsertedPanic": false,
+					"failOnAssertion": true,
+					"failOnArithmeticUnderflow": false,
+					"failOnDivideByZero": false,
+					"failOnEnumTypeConversionOutOfBounds": false,
+					"failOnIncorrectStorageAccess": false,
+					"failOnPopEmptyArray": false,
+					"failOnOutOfBoundsArrayAccess": false,
+					"failOnAllocateTooMuchMemory": false,
+					"failOnCallUninitializedVariable": false
+				}
+			},
+			"propertyTesting": {
+				"enabled": true,
+				"testPrefixes": [
+					"echidna_",
+					"fuzz_"
+				]
+			},
+			"optimizationTesting": {
+				"enabled": false,
+				"testPrefixes": [
+					"optimize_"
+				]
+			}
+		},
+		"chainConfig": {
+			"codeSizeCheckDisabled": true,
+			"cheatCodes": {
+				"cheatCodesEnabled": true,
+				"enableFFI": false
+			}
+		}
+	},
+	"compilation": {
+		"platform": "crytic-compile",
+		"platformConfig": {
+			"target": "silo-core/test/invariants/Tester.t.sol",
+			"solcVersion": "",
+			"exportDirectory": "",
+			"args": [
+				"--compile-force-framework",
+				"solc",
+				"--solc-solcs-select",
+				"0.8.28",
+				"--solc-remaps",
+				"@crytic/properties/=gitmodules/crytic/properties/ forge-std/=gitmodules/forge-std/src/ ds-test/=gitmodules/forge-std/lib/ds-test/src/ openzeppelin/=gitmodules/openzeppelin-contracts/contracts/",
+				"--compile-libraries=(Actions,0xf01), (ShareCollateralTokenLib,0xf02),(ShareTokenLib,0xf03),(SiloLendingLib,0xf04),(Views,0xf05),(PartialLiquidationExecLib,0xf06),(SiloLensLib,0xf07)"
+			]
+		}
+	},
+	"logging": {
+		"level": "info",
+		"logDirectory": ""
+	}
+}

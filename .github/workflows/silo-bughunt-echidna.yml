@@ -161,3 +161,82 @@ jobs:
         with:
           path: /tmp/corpus/${{ matrix.suite }}
           key: echidna-${{ matrix.suite }}-${{ github.run_id }}
+
+
+  # Second, independent fuzzing engine over the same harness. Medusa explores
+  # differently from Echidna, so the same properties get a different search.
+  medusa:
+    name: medusa invariants
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install solc 0.8.28 (used by crytic-compile)
+        run: |
+          pip3 install solc-select crytic-compile
+          solc-select install 0.8.28
+          solc-select use 0.8.28
+
+      - name: Install Foundry v1.4.4 (crytic-compile reads forge config for remappings)
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.4.4
+
+      - name: Install Medusa
+        run: |
+          MEDUSA_VERSION=1.5.1
+          wget -q -O /tmp/medusa.tar.gz \
+            "https://github.com/crytic/medusa/releases/download/v${MEDUSA_VERSION}/medusa-linux-x64.tar.gz"
+          mkdir -p /tmp/medusa-extract
+          tar -xzf /tmp/medusa.tar.gz -C /tmp/medusa-extract
+          find /tmp/medusa-extract -name medusa -type f -exec install -m 755 {} /usr/local/bin/medusa \;
+          medusa --version
+
+      - name: Restore corpus cache — medusa
+        uses: actions/cache/restore@v4
+        with:
+          path: silo-core/test/invariants/_corpus/medusa
+          key: medusa-invariants-${{ github.run_id }}
+          restore-keys: |
+            medusa-invariants-
+
+      - name: Run Medusa
+        run: |
+          # Medusa's config leaves timeout/testLimit at 0 (run until stopped), so
+          # the budget is enforced with the shell's timeout. Exit 124 means the
+          # budget ran out with no violation, which is not a failure.
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            DEF_TIME=1800
+          else
+            DEF_TIME=180
+          fi
+          TIME="${{ github.event.inputs.time_budget }}"; TIME="${TIME:-$DEF_TIME}"
+
+          set +e
+          timeout "$TIME" medusa fuzz --config ./medusa.json
+          STATUS=$?
+          set -e
+
+          if [ "$STATUS" -eq 124 ]; then
+            echo "medusa: time budget ${TIME}s spent, no violation" >> "$GITHUB_STEP_SUMMARY"
+            STATUS=0
+          fi
+
+          echo "medusa exit code: $STATUS" >> "$GITHUB_STEP_SUMMARY"
+          exit $STATUS
+
+      - name: Upload corpus
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medusa-invariants
+          path: silo-core/test/invariants/_corpus/medusa
+
+      - name: Save corpus cache — medusa
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: silo-core/test/invariants/_corpus/medusa
+          key: medusa-invariants-${{ github.run_id }}
