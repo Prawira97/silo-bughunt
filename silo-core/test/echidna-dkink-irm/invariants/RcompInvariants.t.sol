@@ -6,6 +6,7 @@ import {Vm} from "forge-std/Vm.sol";
 
 import {DynamicKinkModelHandlers} from "silo-core/test/echidna-dkink-irm/DynamicKinkModelHandlers.t.sol";
 import {IDynamicKinkModel} from "silo-core/contracts/interfaces/IDynamicKinkModel.sol";
+import {ISilo} from "silo-core/contracts/interfaces/ISilo.sol";
 
 /// @title RcompInvariants
 /// @notice Implements specific invariants for the DynamicKinkModel Interest Rate Model
@@ -24,22 +25,23 @@ abstract contract RcompInvariants is DynamicKinkModelHandlers {
         return true;
     }
 
-    // compoundInterestRate = 0 => currentInterestRate = 0;
-    function assert_rcomp_zero_then_rcur_zero() internal view {
-        // _siloMock.accrueInterest(); ??
-        uint256 rcomp = _irm.getCompoundInterestRate(address(_siloMock), block.timestamp);
-        uint256 rcur = _irm.getCurrentInterestRate(address(_siloMock), block.timestamp);
+    // `rcomp` is the rate compounded over the (interestRateTimestamp, blockTimestamp] interval. It is
+    // zero when no time has elapsed yet (interest is already accrued in this block) and when
+    // `compoundInterestRate` reverts and the model maps that to a zero rate (see
+    // `DynamicKinkModel._getCompoundInterestRate`), for example on `XOverflow` with huge assets.
+    // A positive spot rate `rcur` in both cases is expected, so "rcomp == 0 => rcur == 0" does not
+    // hold and fuzzers report it as a false positive. What the model does guarantee is the zero
+    // interval: no elapsed time means no compounded interest.
+    function assert_rcomp_zero_for_zero_interval() internal view {
+        ISilo.UtilizationData memory data = _siloMock.utilizationData();
 
-        if (rcomp == 0) {
-            if (rcur != 0) {
-                console2.log("rcomp == 0 but rcur != 0");
-                assert(false);
-            }
-        }
+        uint256 rcomp = _irm.getCompoundInterestRate(address(_siloMock), data.interestRateTimestamp);
+
+        assert(rcomp == 0);
     }
 
-    function echidna_rcomp_zero_then_rcur_zero() public view returns (bool) {
-        assert_rcomp_zero_then_rcur_zero();
+    function echidna_rcomp_zero_for_zero_interval() public view returns (bool) {
+        assert_rcomp_zero_for_zero_interval();
         return true;
     }
 
