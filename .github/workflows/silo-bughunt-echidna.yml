@@ -92,13 +92,14 @@ jobs:
 
       - name: Run Echidna — ${{ matrix.suite }}
         run: |
-          # Booster mode: push/manual runs are smoke tests (2000 calls, 90s fuzz cap)
-          # so feedback lands in minutes. The scheduled runs keep the full hunt
-          # (50000 calls, 3000s) — never trade scheduled coverage for speed.
-          if [ "${{ github.event_name }}" = "schedule" ]; then
-            DEF_LIMIT=50000; DEF_TIME=3000
-          else
+          # Booster mode: push runs are smoke tests (2000 calls, 90s fuzz cap) so
+          # feedback lands in minutes. The scheduled and manually dispatched runs
+          # keep the full hunt (50000 calls, 3000s): a manual dispatch whose inputs
+          # were left empty must not fall back to the booster budget unnoticed.
+          if [ "${{ github.event_name }}" = "push" ]; then
             DEF_LIMIT=2000; DEF_TIME=90
+          else
+            DEF_LIMIT=50000; DEF_TIME=3000
           fi
           LIMIT="${{ github.event.inputs.test_limit }}"; LIMIT="${LIMIT:-$DEF_LIMIT}"
           # seq-len is left to the suite's own config unless explicitly overridden
@@ -216,10 +217,10 @@ jobs:
           # Medusa's config leaves timeout/testLimit at 0 (run until stopped), so
           # the budget is enforced with the shell's timeout. Exit 124 means the
           # budget ran out with no violation, which is not a failure.
-          if [ "${{ github.event_name }}" = "schedule" ]; then
-            DEF_TIME=3000
-          else
+          if [ "${{ github.event_name }}" = "push" ]; then
             DEF_TIME=180
+          else
+            DEF_TIME=3000
           fi
           TIME="${{ github.event.inputs.time_budget }}"; TIME="${TIME:-$DEF_TIME}"
 
