@@ -106,6 +106,11 @@ abstract contract RcurInvariants is DynamicKinkModelHandlers {
     /// @dev Verifies slope behavior when both states are below ucrit
     /// Test: When utilization is below ucrit, slope is k
     function _rule_rcur_slope_below_ucrit(State memory _before, State memory _after) internal view {
+        if (_doesIrmChanged()) {
+            console2.log("irm config changed, we can not compare");
+            return;
+        }
+
         // Only test when both states are below ucrit
         if (int256(_before.u) >= _before.config.ucrit || int256(_after.u) >= _after.config.ucrit) {
             return; // Not applicable
@@ -166,6 +171,11 @@ abstract contract RcurInvariants is DynamicKinkModelHandlers {
     /// @dev Verifies slope behavior when both states are above ucrit
     /// Test: When utilization is above ucrit, effective slope is k(1 + α)
     function _rule_rcur_slope_above_ucrit(State memory _before, State memory _after) internal view {
+        if (_doesIrmChanged()) {
+            console2.log("irm config changed, we can not compare");
+            return;
+        }
+
         // Only test when both states are above ucrit
         if (int256(_before.u) <= _before.config.ucrit || int256(_after.u) <= _after.config.ucrit) {
             return; // Not applicable
