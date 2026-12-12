@@ -194,15 +194,44 @@ abstract contract RcurInvariants is DynamicKinkModelHandlers {
             // This is a simplified check - exact calculation would need to account for
             // k changes and annualization factors
             if (deltaU > 0) {
+                if (_after.rcur < _before.rcur) _logSlopeAboveUcrit("u grew but rcur fell", _before, _after);
+
                 // Utilization increased, rate must increase
                 assert(_after.rcur >= _before.rcur);
                 return;
             } else {
+                if (_after.rcur > _before.rcur) _logSlopeAboveUcrit("u fell but rcur grew", _before, _after);
+
                 // Utilization decreased, rate must decrease
                 assert(_after.rcur <= _before.rcur);
                 return;
             }
         }
+    }
+
+    /// @dev Prints both compared states before the slope rule fails, so the job summary carries the numbers
+    function _logSlopeAboveUcrit(string memory _what, State memory _before, State memory _after) internal pure {
+        console2.log("[slope_above_ucrit]", _what);
+        console2.log("[slope_above_ucrit]      u before", _before.u);
+        console2.log("[slope_above_ucrit]       u after", _after.u);
+        console2.log("[slope_above_ucrit]   rcur before", _before.rcur);
+        console2.log("[slope_above_ucrit]    rcur after", _after.rcur);
+        console2.log("[slope_above_ucrit]      k before", _before.modelState.k);
+        console2.log("[slope_above_ucrit]       k after", _after.modelState.k);
+        console2.log("[slope_above_ucrit]      ts before", _before.interestRateTimestamp);
+        console2.log("[slope_above_ucrit]       ts after", _after.interestRateTimestamp);
+        console2.log("[slope_above_ucrit]      debt before", _before.debtAssets);
+        console2.log("[slope_above_ucrit]  debt after", _after.debtAssets);
+        console2.log("[slope_above_ucrit]     coll before", _before.collateralAssets);
+        console2.log("[slope_above_ucrit] coll after", _after.collateralAssets);
+        console2.log("[slope_above_ucrit]           ulow", _before.config.ulow);
+        console2.log("[slope_above_ucrit]             u2", _before.config.u2);
+        console2.log("[slope_above_ucrit]          ucrit", _before.config.ucrit);
+        console2.log("[slope_above_ucrit]          alpha", _before.config.alpha);
+        console2.log("[slope_above_ucrit]           kmin", _before.config.kmin);
+        console2.log("[slope_above_ucrit]           kmax", _before.config.kmax);
+        console2.log("[slope_above_ucrit]           rmin", _before.config.rmin);
+        console2.log("[slope_above_ucrit]             u1", _before.config.u1);
     }
 
     function assert_rcur_ucrit_crossing_up() public view {

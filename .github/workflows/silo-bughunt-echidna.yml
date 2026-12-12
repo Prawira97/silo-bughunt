@@ -262,7 +262,7 @@ jobs:
             # run page answers it without digging through 20 minutes of log
             echo "### medusa failing property" >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
-            grep -aE "Property Test:|panic|\[FAILED\]" /tmp/medusa.log \
+            grep -aE "Property Test:|panic|\[FAILED\]|\[slope_above_ucrit\]" /tmp/medusa.log \
               | tail -n 40 >> "$GITHUB_STEP_SUMMARY" || true
             echo '```' >> "$GITHUB_STEP_SUMMARY"
           fi
