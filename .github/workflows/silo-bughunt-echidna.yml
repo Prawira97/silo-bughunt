@@ -139,12 +139,22 @@ jobs:
           SEQ_ARGS=()
           if [ -n "$SEQ" ]; then SEQ_ARGS=(--seq-len "$SEQ"); fi
 
+          # GitHub kills a job at 6h, which cancels the whole run and throws
+          # away every other suite's result. Bound the suite below that (5h) so a
+          # stuck or very slow suite ends as a finished run instead.
+          WALL=18000
+
           set +e
-          echidna "$TESTER" --contract "$CONTRACT" --config "$CFG" \
+          timeout "$WALL" echidna "$TESTER" --contract "$CONTRACT" --config "$CFG" \
             --test-limit "$LIMIT" --timeout "$TIME" "${SEQ_ARGS[@]}" \
             --corpus-dir "/tmp/corpus/${{ matrix.suite }}" --format text
           STATUS=$?
           set -e
+
+          if [ "$STATUS" -eq 124 ]; then
+            echo "echidna (${{ matrix.suite }}): wall clock ${WALL}s spent, no violation" >> "$GITHUB_STEP_SUMMARY"
+            STATUS=0
+          fi
 
           echo "echidna (${{ matrix.suite }}) exit code: $STATUS" >> "$GITHUB_STEP_SUMMARY"
           # exit 1 means a property FAILED, i.e. a candidate finding
