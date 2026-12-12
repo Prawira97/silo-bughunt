@@ -123,7 +123,7 @@ abstract contract RcurInvariants is DynamicKinkModelHandlers {
 
         // Test behavior in different regions below ucrit
         if (_before.u == 0 && _after.u != 0) {
-            if (_stateAfter.rcur >= _stateBefore.rcur) {
+            if (_after.rcur >= _before.rcur) {
                 return;
             } else {
                 console2.log("[slope_below_ucrit] first action failed");
@@ -188,7 +188,10 @@ abstract contract RcurInvariants is DynamicKinkModelHandlers {
 
         // When above ucrit with alpha > 0, the rate change should reflect the steeper slope
         if (_after.config.alpha != 0) {
-            int256 deltaU = _stateAfter.u - _stateBefore.u;
+            // the direction has to come from the states we compare below: accrue interest runs before
+            // `_stateAfterAccrueInterest` is taken, so `_stateBefore` is one accrual behind and can
+            // point the other way than the action did
+            int256 deltaU = _after.u - _before.u;
 
             // The rate should change according to the effective slope k(1 + alpha)
             // This is a simplified check - exact calculation would need to account for
