@@ -59,7 +59,12 @@ jobs:
 
       - name: Install solc 0.8.28 (used by crytic-compile/echidna)
         run: |
-          pip3 install solc-select crytic-compile
+          # a network hiccup should not fail the hunt: retry the downloads
+          for attempt in 1 2 3; do
+            pip3 install solc-select crytic-compile && break
+            echo "pip attempt ${attempt} failed, retrying"
+            sleep 10
+          done
           solc-select install 0.8.28
           solc-select use 0.8.28
           crytic-compile --version 2>/dev/null || python3 -c "import crytic_compile; print('crytic-compile', crytic_compile.__version__)"
@@ -68,7 +73,7 @@ jobs:
         run: |
           # Latest crytic/echidna release; asset name format is echidna-<ver>-x86_64-linux.tar.gz
           ECHIDNA_VERSION=2.4.0
-          wget -q -O /tmp/echidna.tar.gz \
+          wget -q --tries=5 --retry-connrefused --waitretry=10 -O /tmp/echidna.tar.gz \
             "https://github.com/crytic/echidna/releases/download/v${ECHIDNA_VERSION}/echidna-${ECHIDNA_VERSION}-x86_64-linux.tar.gz"
           mkdir -p /tmp/echidna-extract
           tar -xzf /tmp/echidna.tar.gz -C /tmp/echidna-extract
@@ -191,7 +196,12 @@ jobs:
 
       - name: Install solc 0.8.28 (used by crytic-compile)
         run: |
-          pip3 install solc-select crytic-compile
+          # a network hiccup should not fail the hunt: retry the downloads
+          for attempt in 1 2 3; do
+            pip3 install solc-select crytic-compile && break
+            echo "pip attempt ${attempt} failed, retrying"
+            sleep 10
+          done
           solc-select install 0.8.28
           solc-select use 0.8.28
 
@@ -203,7 +213,7 @@ jobs:
       - name: Install Medusa
         run: |
           MEDUSA_VERSION=1.5.1
-          wget -q -O /tmp/medusa.tar.gz \
+          wget -q --tries=5 --retry-connrefused --waitretry=10 -O /tmp/medusa.tar.gz \
             "https://github.com/crytic/medusa/releases/download/v${MEDUSA_VERSION}/medusa-linux-x64.tar.gz"
           mkdir -p /tmp/medusa-extract
           tar -xzf /tmp/medusa.tar.gz -C /tmp/medusa-extract
