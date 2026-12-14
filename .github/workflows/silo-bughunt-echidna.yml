@@ -146,17 +146,20 @@ jobs:
 
           # GitHub kills a job at 6h, which cancels the whole run and throws
           # away every other suite's result. Bound the suite below that (5h) so a
-          # stuck or very slow suite ends as a finished run instead.
+          # stuck or very slow suite ends as a finished run instead. Echidna does
+          # not always stop on SIGTERM, so give it a minute and then SIGKILL:
+          # without -k the suite outlived the wall and the job still hit 6h.
           WALL=18000
 
           set +e
-          timeout "$WALL" echidna "$TESTER" --contract "$CONTRACT" --config "$CFG" \
+          timeout -k 60 "$WALL" echidna "$TESTER" --contract "$CONTRACT" --config "$CFG" \
             --test-limit "$LIMIT" --timeout "$TIME" "${SEQ_ARGS[@]}" \
             --corpus-dir "/tmp/corpus/${{ matrix.suite }}" --format text
           STATUS=$?
           set -e
 
-          if [ "$STATUS" -eq 124 ]; then
+          # 124 is the wall clock, 137 is the SIGKILL after it
+          if [ "$STATUS" -eq 124 ] || [ "$STATUS" -eq 137 ]; then
             echo "echidna (${{ matrix.suite }}): wall clock ${WALL}s spent, no violation" >> "$GITHUB_STEP_SUMMARY"
             STATUS=0
           fi
