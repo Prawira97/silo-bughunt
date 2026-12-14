@@ -121,6 +121,16 @@ abstract contract RcurInvariants is DynamicKinkModelHandlers {
             return;
         }
 
+        // rcur is only a function of u while the slope k and the time period stay the same
+        if (_before.modelState.k != _after.modelState.k) {
+            console2.log("[slope_below_ucrit] slope k moved between the states");
+            return;
+        }
+        if (_before.interestRateTimestamp != _after.interestRateTimestamp) {
+            console2.log("[slope_below_ucrit] time period moved between the states");
+            return;
+        }
+
         // Test behavior in different regions below ucrit
         if (_before.u == 0 && _after.u != 0) {
             if (_after.rcur >= _before.rcur) {
@@ -183,6 +193,18 @@ abstract contract RcurInvariants is DynamicKinkModelHandlers {
 
         // Skip if utilization didn't change
         if (_after.u == _before.u) {
+            return;
+        }
+
+        // rcur is only a function of u while the slope k and the time period stay the same: the model
+        // re-derives k from `block.timestamp - interestRateTimestamp`, so only compare the states that
+        // share both
+        if (_before.modelState.k != _after.modelState.k) {
+            console2.log("[slope_above_ucrit] slope k moved between the states");
+            return;
+        }
+        if (_before.interestRateTimestamp != _after.interestRateTimestamp) {
+            console2.log("[slope_above_ucrit] time period moved between the states");
             return;
         }
 
